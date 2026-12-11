@@ -1,51 +1,79 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
+import { useState, FormEvent } from "react";
 import "./App.css";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+interface Todo
+{
+    id: number;
+    text: string;
+    completed: boolean;
+}
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+function App()
+{
+    const [todos, setTodos] = useState<Todo[]>([]);
+    const [input, setInput] = useState("");
 
-  return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    const handleAddTodo = (e: FormEvent) => {
+        e.preventDefault();
+        const trimmed = input.trim();
+        if(!trimmed)
+        {
+            return;
+        }
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
+        const newTodo: Todo = {
+            id: Date.now(),
+            text: trimmed,
+            completed: false,
+        };
 
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
-  );
+        setTodos((prev) => [...prev, newTodo]);
+        setInput("");
+    };
+
+    const toggleTodo = (id: number) => {
+        setTodos((prev) =>
+            prev.map((todo) =>
+                todo.id === id ? {...todo, completed: !todo.completed} : todo
+            )
+        );
+    };
+
+    const deleteTodo = (id: number) => {
+        setTodos((prev) => prev.filter((todo) => todo.id !== id));
+    };
+
+    return (
+        <main className="container">
+            <h1>Todo リスト</h1>
+            
+            <form onSubmit={handleAddTodo} className="todo-form">
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="タスクを入力"
+                />
+                <button type="submit">追加</button>
+            </form>
+
+            <ul className="todo-list">
+                {todos.map((todo) => (
+                    <li key={todo.id} className={todo.completed ? "completed" : ""}>
+                        <label>
+                            <input
+                              type="checkbox"
+                              checked={todo.completed}
+                              onChange={() => toggleTodo(todo.id)}
+                            />
+                            <span>{todo.text}</span>
+                        </label>
+                        <button type="button" onClick={() => deleteTodo(todo.id)}>削除</button>
+                    </li>
+                ))}
+            </ul>
+        </main>
+    );
 }
 
 export default App;
