@@ -1,10 +1,10 @@
-import { useState, FormEvent, useEffect, cache } from "react";
+import { useState, FormEvent, useEffect } from "react";
 import { LazyStore } from "@tauri-apps/plugin-store";
 import "./App.css";
 
 interface Todo
 {
-  id: number;
+  id: string;
   text: string;
   completed: boolean;
 }
@@ -54,7 +54,7 @@ function App()
       try
       {
         await store.set(STORE_KEY, todos);
-        // 明示的に即時書き込みたい場合は await store.save() も併用可能
+        await store.save();
       }
       catch(error)
       {
@@ -65,6 +65,7 @@ function App()
     savedTodos();
   }, [todos, isLoaded]);
 
+  // タスクを作成
   const handleAddTodo = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = input.trim();
@@ -74,7 +75,7 @@ function App()
     }
 
     const newTodo: Todo = {
-      id: Date.now(),
+      id: crypto.randomUUID(),
       text: trimmed,
       completed: false,
     };
@@ -83,7 +84,8 @@ function App()
     setInput("");
   };
 
-  const toggleTodo = (id: number) => {
+  // タスクを表示
+  const toggleTodo = (id: string) => {
     setTodos((prev) =>
       prev.map((todo) =>
         todo.id === id ? {...todo, completed: !todo.completed} : todo
@@ -91,9 +93,13 @@ function App()
     );
   };
 
-  const deleteTodo = (id: number) => {
+  // タスクを削除
+  const deleteTodo = (id: string) => {
     setTodos((prev) => prev.filter((todo) => todo.id !== id));
   };
+
+  // 未完了のタスクのみを抽出
+  const activeTodos = todos.filter((todo) => !todo.completed);
 
   return (
     <main className="container">
@@ -110,8 +116,8 @@ function App()
       </form>
 
       <ul className="todo-list">
-        {todos.map((todo) => (
-          <li key={todo.id} className={todo.completed ? "completed" : ""}>
+        {activeTodos.map((todo) => (
+          <li key={todo.id}>
             <label>
               <input
                 type="checkbox"
