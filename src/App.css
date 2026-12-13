@@ -4,14 +4,19 @@
   --bg-card: #ffffff;
   --bg-item: #f9fafb;
   --bg-item-hover: #f3f4f6;
+  --bg-tabs: #f3f4f6;
+  --bg-tab-active: #ffffff;
   --text-main: #111827;
   --text-muted: #6b7280;
   --primary: #3b82f6;
   --primary-hover: #2563eb;
   --danger: #ef4444;
   --danger-bg: #fee2e2;
+  --restore: #10b981;
+  --restore-bg: #d1fae5;
   --border: #e5e7eb;
   --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 /* ダークモード自動対応 */
@@ -21,14 +26,19 @@
     --bg-card: #1f2937;
     --bg-item: #374151;
     --bg-item-hover: #4b5563;
+    --bg-tabs: #111827;
+    --bg-tab-active: #374151;
     --text-main: #f9fafb;
     --text-muted: #9ca3af;
     --primary: #60a5fa;
     --primary-hover: #3b82f6;
     --danger: #f87171;
     --danger-bg: rgba(239, 68, 68, 0.15);
+    --restore: #34d399;
+    --restore-bg: rgba(16, 185, 129, 0.15);
     --border: #374151;
     --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
   }
 }
 
@@ -50,7 +60,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* メインコンテナ（カード風デザイン） */
+/* メインコンテナ */
 .container {
   width: 100%;
   max-width: 480px;
@@ -72,7 +82,7 @@ h1 {
 .todo-form {
   display: flex;
   gap: 10px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .todo-form input[type="text"] {
@@ -115,6 +125,64 @@ h1 {
 
 .todo-form button[type="submit"]:active {
   transform: scale(0.97);
+}
+
+/* 表示切り替えタブ（セグメントコントロール風） */
+.filter-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--bg-tabs);
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.filter-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filter-tab:hover:not(.active) {
+  color: var(--text-main);
+}
+
+.filter-tab.active {
+  color: var(--text-main);
+  background-color: var(--bg-tab-active);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 件数バッジ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 9999px;
+  background-color: var(--border);
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+}
+
+.filter-tab.active .badge {
+  background-color: var(--primary);
+  color: #ffffff;
 }
 
 /* Todoリスト */
@@ -184,30 +252,57 @@ h1 {
   transition: color 0.2s;
 }
 
-/* 完了時の取り消し線スタイル（完了済みも表示する場合用） */
+/* 完了済みタスクの取り消し線 */
 .todo-list input[type="checkbox"]:checked + span {
   text-decoration: line-through;
   color: var(--text-muted);
 }
 
-/* 削除ボタン（ホバー時に強調） */
-.todo-list button[type="button"] {
+/* アクションボタン共通（削除・復元） */
+.btn-delete,
+.btn-restore {
   padding: 6px 12px;
   font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--text-muted);
+  font-weight: 600;
   background: transparent;
   border: none;
   border-radius: 6px;
   cursor: pointer;
   transition: color 0.2s, background-color 0.2s;
   margin-left: 8px;
+  white-space: nowrap;
 }
 
-.todo-list li:hover button[type="button"] {
+/* 削除ボタン（レッド系） */
+.btn-delete {
+  color: var(--text-muted);
+}
+
+.todo-list li:hover .btn-delete {
   color: var(--danger);
 }
 
-.todo-list button[type="button"]:hover {
+.btn-delete:hover {
   background-color: var(--danger-bg);
 }
+
+/* 復元ボタン（エメラルドグリーン系） */
+.btn-restore {
+  color: var(--restore);
+}
+
+.btn-restore:hover {
+  background-color: var(--restore-bg);
+}
+
+/* タスクが0件のときのメッセージ */
+.empty-message {
+  text-align: center;
+  padding: 36px 16px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  background-color: var(--bg-item);
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+}
+
