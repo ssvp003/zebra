@@ -502,3 +502,31 @@ h1 {
   }
 }
 
+/* 日付入力欄 */
+.todo-date-input {
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  color: inherit;
+}
+
+/* タスク名と期限日の縦並び調整 */
+.todo-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 期限日のラベル */
+.todo-due-date {
+  font-size: 0.75rem;
+  color: #666;
+}
+
+/* 期限切れタスクの強調（赤字表示） */
+.todo-list li.overdue .todo-due-date {
+  color: #e53935;
+  font-weight: bold;
+}
+

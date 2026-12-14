@@ -6,6 +6,7 @@ interface Todo
 {
   id: string;
   text: string;
+  dueDate?: string; // 期限日(YYYY-MM-DD)
   completed: boolean;
   completedAt?: number; // 完了した時刻（ミリ秒タイムスタンプ）
 }
@@ -44,6 +45,7 @@ function App()
   const [input, setInput] = useState("");
   const [isLoaded, setIsLoaded] = useState(false); // 初回ロード完了前に空配列で上書き保存されるのを防ぐフラグ
   const [filter, setFilter] = useState<FilterType>("active"); // デフォルトは未完了
+  const [dueDate, setDueDate] = useState(""); // 期限日の入力用ステート
 
   // 設定関連のステート
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -166,11 +168,13 @@ function App()
     const newTodo: Todo = {
       id: crypto.randomUUID(),
       text: trimmed,
+      dueDate: dueDate || undefined, // 空文字なら undefined にする
       completed: false,
     };
 
     setTodos((prev) => [...prev, newTodo]);
     setInput("");
+    setDueDate(""); // 期限入力欄をリセット
     setFilter("active"); // 完了済み画面で追加した際もすぐ確認できるよう未完了タブに戻す
   };
 
@@ -199,6 +203,18 @@ function App()
   const deleteTodo = (id: string) => {
     setTodos((prev) => prev.filter((todo) => todo.id !== id));
   };
+
+  // 期限切れかどうかを判定（未完了かつ今日より前の日付なら true）
+  const isOverdue = (todo: Todo): boolean => {
+    if(todo.completed || !todo.dueDate)
+    {
+      return false;
+    }
+
+    const today = new Date().toLocaleDateString("sv-SE"); // "YYYY-MM-DD" 形式でローカル日付を取得
+
+    return todo.dueDate < today;
+  }
 
   const activeCount = todos.filter((todo) => !todo.completed).length;   // 未完了のタスク件数
   const completedCount = todos.filter((todo) => todo.completed).length;
@@ -243,6 +259,15 @@ function App()
           onChange={(e) => setInput(e.target.value)}
           placeholder="タスクを入力"
         />
+
+        {/* 期限日入力 */}
+        <input
+          type="date"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+          className="todo-date-input"
+          aria-label="期限日"
+        />
         <button type="submit">追加</button>
       </form>
       
@@ -272,14 +297,23 @@ function App()
       {filteredTodos.length > 0 ? (
         <ul className="todo-list">
           {filteredTodos.map((todo) => (
-            <li key={todo.id}>
+            <li key={todo.id} className={isOverdue(todo) ? "overdue" : ""}> {/* ← 変更: 期限切れクラス付与 */}
               <label>
                 <input
                   type="checkbox"
                   checked={todo.completed}
                   onChange={() => toggleTodo(todo.id)}
                 />
-                <span>{todo.text}</span>
+
+                {/* テキストと期限をまとめるラッパー */}
+                <div className="todo-content">
+                  <span>{todo.text}</span>
+                  {todo.dueDate && (
+                    <span className="todo-due-date">
+                      期限: {todo.dueDate}
+                    </span>
+                  )}
+                </div>
               </label>
 
               {filter === "active" ? (
