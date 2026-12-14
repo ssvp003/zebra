@@ -51,6 +51,9 @@ function App()
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [autoDeleteEnabled, setAutoDeleteEnabled] = useState(true);
 
+  // タスク追加モーダルの開閉ステート
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
   // 1. === アプリ起動時 ===
   // アプリ起動時にタスクと設定を読み込む
   // ストアからデータを読み込み、期限切れを削除
@@ -176,6 +179,14 @@ function App()
     setInput("");
     setDueDate(""); // 期限入力欄をリセット
     setFilter("active"); // 完了済み画面で追加した際もすぐ確認できるよう未完了タブに戻す
+    setIsAddModalOpen(false); // 追加後にモーダルを閉じる
+  };
+
+  // モーダルを閉じて入力内容をリセットするヘルパー
+  const closeAddModal = () => {
+    setIsAddModalOpen(false);
+    setInput("");
+    setDueDate("");
   };
 
   // === タスクの状態を切り替え ===
@@ -251,25 +262,17 @@ function App()
           <span>設定</span>
         </button>
       </header>
-            
-      <form onSubmit={handleAddTodo} className="todo-form">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="タスクを入力"
-        />
-
-        {/* 期限日入力 */}
-        <input
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-          className="todo-date-input"
-          aria-label="期限日"
-        />
-        <button type="submit">追加</button>
-      </form>
+      
+      {/* タスク追加ウィンドウ */}
+      <div className="add-task-bar">
+        <button
+          type="button"
+          className="btn-open-add-modal"
+          onClick={() => setIsAddModalOpen(true)}
+        >
+          ＋ タスクを追加
+        </button>
+      </div>
       
       {/* 表示切り替えタブ */}
       <div className="filter-tabs" role="tablist">
@@ -398,6 +401,78 @@ function App()
                 完了
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* タスク追加モーダルウィンドウ */}
+      {isAddModalOpen && (
+        <div
+          className="modal-overlay"
+          onClick={closeAddModal}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-todo-title"
+        >
+          <div
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h2 id="add-todo-title">タスクを追加</h2>
+              <button
+                type="button"
+                className="btn-close-icon"
+                onClick={closeAddModal}
+                aria-label="閉じる"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddTodo}>
+              <div className="modal-body modal-form-body">
+                <div className="form-group">
+                  <label htmlFor="todo-text-input">タスク名</label>
+                  <input
+                    id="todo-text-input"
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder="やるべきことを入力"
+                    autoFocus
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="todo-date-input">期限日（任意）</label>
+                  <input
+                    id="todo-date-input"
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn-secondary-cancel"
+                  onClick={closeAddModal}
+                >
+                  キャンセル
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary-close"
+                  disabled={!input.trim()}
+                >
+                  追加
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
