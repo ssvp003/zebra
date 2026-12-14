@@ -17,6 +17,7 @@
   --border: #e5e7eb;
   --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
 }
 
 /* ダークモード自動対応 */
@@ -39,6 +40,7 @@
     --border: #374151;
     --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
   }
 }
 
@@ -71,11 +73,39 @@ body {
   border: 1px solid var(--border);
 }
 
+/* ヘッダー */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
 h1 {
   font-size: 1.5rem;
   font-weight: 700;
-  margin-bottom: 20px;
   letter-spacing: -0.02em;
+}
+
+/* 設定ボタン */
+.btn-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background-color: var(--bg-item);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-settings:hover {
+  color: var(--text-main);
+  background-color: var(--bg-item-hover);
 }
 
 /* 入力フォーム */
@@ -127,7 +157,7 @@ h1 {
   transform: scale(0.97);
 }
 
-/* 表示切り替えタブ（セグメントコントロール風） */
+/* 表示切り替えタブ */
 .filter-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -252,7 +282,6 @@ h1 {
   transition: color 0.2s;
 }
 
-/* 完了済みタスクの取り消し線 */
 .todo-list input[type="checkbox"]:checked + span {
   text-decoration: line-through;
   color: var(--text-muted);
@@ -273,7 +302,6 @@ h1 {
   white-space: nowrap;
 }
 
-/* 削除ボタン（レッド系） */
 .btn-delete {
   color: var(--text-muted);
 }
@@ -286,7 +314,6 @@ h1 {
   background-color: var(--danger-bg);
 }
 
-/* 復元ボタン（エメラルドグリーン系） */
 .btn-restore {
   color: var(--restore);
 }
@@ -295,7 +322,7 @@ h1 {
   background-color: var(--restore-bg);
 }
 
-/* タスクが0件のときのメッセージ */
+/* 空メッセージ */
 .empty-message {
   text-align: center;
   padding: 36px 16px;
@@ -304,5 +331,174 @@ h1 {
   background-color: var(--bg-item);
   border-radius: 10px;
   border: 1px dashed var(--border);
+}
+
+/* =========================================
+   設定モーダルウィンドウ
+========================================= */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.modal-content {
+  width: 100%;
+  max-width: 400px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+  animation: slideUp 0.2s ease-out;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.btn-close-icon {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.btn-close-icon:hover {
+  background-color: var(--bg-item-hover);
+  color: var(--text-main);
+}
+
+.modal-body {
+  padding: 22px;
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.setting-info {
+  flex: 1;
+}
+
+.setting-label {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.setting-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+/* モダントグルスイッチ */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background-color: var(--border);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.toggle-slider::before {
+  content: "";
+  position: absolute;
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background-color: var(--primary);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(22px);
+}
+
+.modal-footer {
+  padding: 14px 22px;
+  background-color: var(--bg-item);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-primary-close {
+  padding: 8px 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: var(--primary);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-primary-close:hover {
+  background-color: var(--primary-hover);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
