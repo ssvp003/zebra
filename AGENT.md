@@ -11,6 +11,7 @@
 - **バックエンド**: Tauri v2 / Rust (`serde`, `serde_json`, `tokio`, `uuid`)
 - **データ永続化**: Rust 側での JSON ファイル直接管理（`app_data_dir()/todos.json` へのアトミック書き込み）
   - ※ 旧 `@tauri-apps/plugin-store` / `tauri-plugin-store` は廃止済み
+- **CI / リリース**: GitHub Actions (`tauri-apps/tauri-action@v0`) によるマルチ OS ビルド・GitHub Releases ドラフト作成
 
 ---
 
@@ -18,9 +19,12 @@
 
 ```text
 zebra/
+├── .github/
+│   └── workflows/
+│       └── release.yml         # v* タグプッシュ時のマルチ OS ビルド & GitHub Release 作成
 ├── AGENT.md                    # 本ファイル（開発エージェント向け指示書）
 ├── index.html                  # HTML エントリーポイント
-├── package.json                # npm 依存・スクリプト
+├── package.json                # npm 依存・スクリプト・バージョン定義
 ├── vite.config.ts              # Vite 設定（ポート 1420 等）
 ├── tsconfig.json               # TypeScript 設定
 ├── src/                        # フロントエンド (React + TypeScript)
@@ -45,8 +49,8 @@ zebra/
     │   ├── main.rs             # デスクトップ起動エントリーポイント（原則変更不要）
     │   ├── models.rs           # Todo / AppSettings / AppState 構造体（camelCase）
     │   └── store.rs            # todos.json のアトミック読み書き・旧形式移行・期限切れ除外
-    ├── Cargo.toml              # Rust 依存クレート
-    └── tauri.conf.json         # Tauri 設定
+    ├── Cargo.toml              # Rust 依存クレート・バージョン定義
+    └── tauri.conf.json         # Tauri 設定（identifier・バージョン・バンドル設定）
 ```
 
 ---
@@ -105,6 +109,22 @@ Rust 側は `#[serde(rename_all = "camelCase")]` を使用し、TypeScript 側�
    - `src-tauri/src/models.rs` と `src/types/todo.ts` のフィールド名・Optional 扱いは常に同期させること。
 4. **不要プラグインの再導入禁止**:
    - `@tauri-apps/plugin-store` / `tauri-plugin-store` は使用しない。`src-tauri/capabilities/default.json` にも `store:*` 権限を追加しないこと。
+5. **リリース時のバージョン同期**:
+   - 新バージョンをリリースする際は、`package.json`・`src-tauri/tauri.conf.json`・`src-tauri/Cargo.toml` の `version` を同じ値に揃えること。
+   - `src-tauri/tauri.conf.json` の `identifier` はデフォルト値（`com.tauri.dev`）のままにしないこと。
+
+---
+
+## リリース手順（GitHub Releases）
+`.github/workflows/release.yml` により、`v*` 形式の Git タグをプッシュすると Windows / macOS（Universal）/ Linux のインストーラーがビルドされ、GitHub Releases に **Draft（下書き）** として自動作成されます。
+
+1. `package.json`・`src-tauri/tauri.conf.json`・`src-tauri/Cargo.toml` のバージョンを更新してコミット・プッシュする。
+2. リリースタグを作成してプッシュする:
+   ```bash
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+3. GitHub リポジトリの **Actions** で全ジョブの完了を確認後、**Releases** に作成された Draft のリリースノートを確認し **Publish release** で公開する。
 
 ---
 
@@ -119,4 +139,3 @@ npm run build
 # Rust 側ビルド・チェック
 cargo check --manifest-path src-tauri/Cargo.toml
 ```
-
