@@ -16,7 +16,7 @@
 
 ## ダウンロード & インストール
 
-[GitHub Releases](https://github.com<ユーザー名>/zebra/releases) の最新リリースから、お使いの OS に対応するインストーラーをダウンロードしてください。
+[GitHub Releases](https://github.com/ssvp003/zebra/releases) の最新リリースから、お使いの OS に対応するインストーラーをダウンロードしてください。
 
 | OS | 配布ファイル |
 | :--- | :--- |
