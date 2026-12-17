@@ -21,16 +21,14 @@ pub fn now_ms() -> u64
 }
 
 // 保存先を取得する
-pub fn store_path(app: &AppHandle) -> Result<PathBuf, String>
-{
-    let dir = app
+pub fn store_path(app: &AppHandle) -> Result<PathBuf, String> {
+    let base_dir = app
         .path()
-        .app_data_dir()
-        .map_err(|e| format!("アプリデータディレクトリの取得に失敗しました: {e}"))?;
-    
+        .data_dir()
+        .map_err(|e| format!("ローカルデータディレクトリの取得に失敗しました: {e}"))?;
+    let dir = base_dir.join("zebra");
     fs::create_dir_all(&dir)
-        .map_err(|e| format!("アプリデータディレクトリの作成に失敗しました: {e}"))?;
-
+        .map_err(|e| format!("データディレクトリの作成に失敗しました: {e}"))?;
     Ok(dir.join(STORE_FILE_NAME))
 }
 
