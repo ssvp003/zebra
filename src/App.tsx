@@ -1,13 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 import { AddTodoModal } from "./components/AddTodoModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { TodoList } from "./components/TodoList";
+import { UpdateModal } from "./components/UpdateModal";
 import { useTodos } from "./hooks/useTodos";
+import { useUpdater } from "./hooks/useUpdater";
 import type { FilterType } from "./types/todo";
 
-function App()
-{
+function App() {
   const {
     todos,
     settings,
@@ -20,13 +21,18 @@ function App()
     setAutoDeleteEnabled,
   } = useTodos();
 
-  const [filter, setFilter] = useState<FilterType>("active"); // デフォルトは未完了
-  // 設定関連のステート
+  const updater = useUpdater();
+  const { checkForUpdates } = updater;
+
+  useEffect(() => {
+    void checkForUpdates();
+  }, [checkForUpdates]);
+
+  const [filter, setFilter] = useState<FilterType>("active");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  // タスク追加モーダルの開閉ステート
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-   const activeCount = useMemo(
+  const activeCount = useMemo(
     () => todos.filter((todo) => !todo.completed).length,
     [todos]
   );
@@ -42,15 +48,12 @@ function App()
 
   const handleAddTodo = async (text: string, dueDate?: string) => {
     const ok = await addTodo(text, dueDate);
-    if (ok) {
-      setFilter("active");
-    }
+    if (ok) setFilter("active");
     return ok;
   };
 
   return (
     <main className="container">
-      {/* ヘッダー（タイトル + 設定ボタン） */}
       <header className="app-header">
         <h1>Todo リスト</h1>
         <button
@@ -76,7 +79,6 @@ function App()
         </button>
       </header>
 
-      {/* エラー表示 */}
       {error && (
         <div className="error-banner" role="alert">
           <span>{error}</span>
@@ -86,7 +88,6 @@ function App()
         </div>
       )}
 
-      {/* タスク追加ウィンドウ */}
       <div className="add-task-bar">
         <button
           type="button"
@@ -97,7 +98,6 @@ function App()
         </button>
       </div>
 
-      {/* 表示切り替えタブ */}
       <div className="filter-tabs" role="tablist">
         <button
           type="button"
@@ -119,7 +119,6 @@ function App()
         </button>
       </div>
 
-      {/* タスクリスト */}
       {isLoading ? (
         <p className="empty-message">読み込み中...</p>
       ) : (
@@ -131,7 +130,6 @@ function App()
         />
       )}
 
-      {/* 設定モーダルウィンドウ */}
       <SettingsModal
         isOpen={isSettingsOpen}
         autoDeleteEnabled={settings.autoDeleteEnabled}
@@ -139,11 +137,19 @@ function App()
         onClose={() => setIsSettingsOpen(false)}
       />
 
-      {/* タスク追加モーダルウィンドウ */}
       <AddTodoModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onAdd={handleAddTodo}
+      />
+
+      <UpdateModal
+        status={updater.status}
+        updateInfo={updater.updateInfo}
+        progress={updater.progress}
+        error={updater.error}
+        onInstall={updater.installUpdate}
+        onClose={updater.dismissUpdate}
       />
     </main>
   );

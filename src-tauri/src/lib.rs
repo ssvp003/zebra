@@ -1,18 +1,17 @@
 mod models;
 mod store;
 
+use models::{AppState, Todo};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
+use store::{load_from_disk, now_ms, prune_expired_todos, save_to_disk, store_path};
 use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
-use models::{AppState, Todo};
-use store::{load_from_disk, now_ms, prune_expired_todos, save_to_disk, store_path};
 
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(60 * 60);
 
-struct StoreState
-{
+struct StoreState {
     path: PathBuf,
     data: Mutex<Result<AppState, String>>,
 }
@@ -29,8 +28,7 @@ where
     let mut working = state.clone();
     let (should_save, result) = action(&mut working)?;
 
-    if should_save
-    {
+    if should_save {
         save_to_disk(&store.path, &working)?;
     }
 
@@ -40,16 +38,11 @@ where
 }
 
 #[tauri::command]
-fn load_state(store: State<'_, StoreState>) -> Result<AppState, String>
-{
-    with_state_mut(&store, |state|
-    {
-        let changed = if state.settings.auto_delete_enabled
-        {
+fn load_state(store: State<'_, StoreState>) -> Result<AppState, String> {
+    with_state_mut(&store, |state| {
+        let changed = if state.settings.auto_delete_enabled {
             prune_expired_todos(&mut state.todos, now_ms())
-        }
-        else
-        {
+        } else {
             false
         };
 
@@ -147,12 +140,16 @@ fn spawn_cleanup_task(app: AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .setup(|app|
-        {
+        .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            #[cfg(desktop)]
+            app.handle()
+                .plugin(tauri_plugin_updater::Builder::new().build())
+                .expect("failed to initialize updater plugin");
+
             let handle = app.handle().clone();
             let path = store_path(&handle)?;
-            let initial = load_from_disk(&path).map(|mut state|
-            {
+            let initial = load_from_disk(&path).map(|mut state| {
                 if state.settings.auto_delete_enabled
                     && prune_expired_todos(&mut state.todos, now_ms())
                 {
@@ -162,8 +159,7 @@ pub fn run() {
                 state
             });
 
-            app.manage(StoreState
-            {
+            app.manage(StoreState {
                 path,
                 data: Mutex::new(initial),
             });

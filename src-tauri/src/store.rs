@@ -12,8 +12,7 @@ const STORE_FILE_NAME: &str = "todo.json";
 const TEMP_FILE_NAME: &str = "todo.json.tmp";
 
 // 現在
-pub fn now_ms() -> u64
-{
+pub fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -27,8 +26,7 @@ pub fn store_path(app: &AppHandle) -> Result<PathBuf, String> {
         .data_dir()
         .map_err(|e| format!("ローカルデータディレクトリの取得に失敗しました: {e}"))?;
     let dir = base_dir.join("zebra");
-    fs::create_dir_all(&dir)
-        .map_err(|e| format!("データディレクトリの作成に失敗しました: {e}"))?;
+    fs::create_dir_all(&dir).map_err(|e| format!("データディレクトリの作成に失敗しました: {e}"))?;
     Ok(dir.join(STORE_FILE_NAME))
 }
 
@@ -64,31 +62,26 @@ pub fn load_from_disk(path: &Path) -> Result<AppState, String> {
 }
 
 // データを保存する
-pub fn save_to_disk(path: &Path, state: &AppState) -> Result<(), String>
-{
+pub fn save_to_disk(path: &Path, state: &AppState) -> Result<(), String> {
     let json = serde_json::to_string_pretty(state)
         .map_err(|e| format!("JSON シリアライズに失敗しました: {e}"))?;
     let temp_path = path.with_file_name(TEMP_FILE_NAME);
 
-    let mut file = File::create(&temp_path)
-        .map_err(|e| format!("一時ファイルの作成に失敗しました: {e}"))?;
+    let mut file =
+        File::create(&temp_path).map_err(|e| format!("一時ファイルの作成に失敗しました: {e}"))?;
     file.write_all(json.as_bytes())
         .map_err(|e| format!("一時ファイルへの書き込みに失敗しました: {e}"))?;
     file.sync_all()
         .map_err(|e| format!("一時ファイルの同期に失敗しました: {e}"))?;
 
     // Windows 環境でも上書きできるよう既存ファイルがある場合のエラーを吸収
-    if let Err(err) = fs::rename(&temp_path, path)
-    {
-        if path.exists()
-        {
+    if let Err(err) = fs::rename(&temp_path, path) {
+        if path.exists() {
             fs::remove_file(path)
                 .map_err(|e| format!("既存 todos.json の置き換え準備に失敗しました: {e}"))?;
             fs::rename(&temp_path, path)
                 .map_err(|e| format!("todos.json の更新に失敗しました: {e}"))?;
-        }
-        else
-        {
+        } else {
             return Err(format!("todos.json の更新に失敗しました: {err}"));
         }
     }
@@ -97,13 +90,12 @@ pub fn save_to_disk(path: &Path, state: &AppState) -> Result<(), String>
 }
 
 // 完了から1週間以上経過したタスクを除外し、1件以上削除されたら true を返す
-pub fn prune_expired_todos(todos: &mut Vec<Todo>, now: u64) -> bool
-{
+pub fn prune_expired_todos(todos: &mut Vec<Todo>, now: u64) -> bool {
     let before = todos.len();
 
-    todos.retain(|todo| match (todo.completed, todo.completed_at)
-    {
-        (true, Some(completed_at)) => now.saturating_sub(completed_at) < ONE_WEEK_MS, _ => true,
+    todos.retain(|todo| match (todo.completed, todo.completed_at) {
+        (true, Some(completed_at)) => now.saturating_sub(completed_at) < ONE_WEEK_MS,
+        _ => true,
     });
 
     todos.len() != before

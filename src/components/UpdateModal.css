@@ -1,0 +1,7 @@
+.update-dialog { max-width: 440px; }
+.update-body { display: grid; gap: 16px; line-height: 1.55; }
+.update-notes { padding: 12px; border-radius: 8px; background: var(--bg-item); }
+.update-notes p { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+.update-progress progress { width: 100%; height: 12px; accent-color: var(--primary); margin-top: 8px; }
+.update-error { padding: 10px; border-radius: 8px; color: var(--danger); background: var(--danger-bg); overflow-wrap: anywhere; }
+.update-dialog button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
