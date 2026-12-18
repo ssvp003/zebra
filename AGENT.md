@@ -3,15 +3,16 @@
 ## プロジェクト概要
 **zebra** は **Tauri v2 + React + TypeScript** で構築されたデスクトップ向け Todo 管理アプリケーションです。
 データの永続化・状態更新・完了タスクの自動削除は **Rust バックエンド** に集約し、フロントエンドは UI 表示・ローカル日付での期限切れ判定・コマンド呼び出しに専念するアーキテクチャを採用しています。
+また、同じデータファイルを操作できる Rust 製 CLI バイナリ（`zeb`）を同一クレート内のマルチバイナリ（`[[bin]]`）としてビルド・同梱しています。
 
 ---
 
 ## 技術スタック
 - **フロントエンド**: React, TypeScript, Vite (`@tauri-apps/api` の `invoke` / `listen`)
-- **バックエンド**: Tauri v2 / Rust (`serde`, `serde_json`, `tokio`, `uuid`)
-- **データ永続化**: Rust 側での JSON ファイル直接管理（`app_data_dir()/todos.json` へのアトミック書き込み）
+- **バックエンド & CLI**: Tauri v2 / Rust (`serde`, `serde_json`, `tokio`, `uuid`, `clap`, `dirs`)
+- **データ永続化**: Rust 側での JSON ファイル直接管理（`data_dir()/zebra/todo.json` へのアトミック書き込み）
   - ※ 旧 `@tauri-apps/plugin-store` / `tauri-plugin-store` は廃止済み
-- **CI / リリース**: GitHub Actions (`tauri-apps/tauri-action@v0`) によるマルチ OS ビルド・GitHub Releases ドラフト作成
+- **CI / リリース**: GitHub Actions (`tauri-apps/tauri-action@v0`) によるマルチ OS ビルド（`zeb` CLI 同梱）・GitHub Releases ドラフト作成
 
 ---
 
@@ -21,18 +22,19 @@
 zebra/
 ├── .github/
 │   └── workflows/
-│       └── release.yml         # v* タグプッシュ時のマルチ OS ビルド & GitHub Release 作成
+│       └── release.yml         # v* タグプッシュ時のマルチ OS ビルド（zeb CLI 含む）& Release 作成
 ├── AGENT.md                    # 本ファイル（開発エージェント向け指示書）
+├── README.md                   # ユーザー向けドキュメント
 ├── index.html                  # HTML エントリーポイント
 ├── package.json                # npm 依存・スクリプト・バージョン定義
 ├── vite.config.ts              # Vite 設定（ポート 1420 等）
 ├── tsconfig.json               # TypeScript 設定
 ├── src/                        # フロントエンド (React + TypeScript)
 │   ├── api/
-│   │   └── todoApi.ts          # Tauri invoke / listen ラッパー
+│   │   └── todoApi.ts          # Tauri invoke / listen ラッパー（install_cli 含む）
 │   ├── components/
 │   │   ├── AddTodoModal.tsx    # タスク追加モーダル
-│   │   ├── SettingsModal.tsx   # 設定モーダル（自動削除 ON/OFF）
+│   │   ├── SettingsModal.tsx   # 設定モーダル（自動削除 ON/OFF・zeb コマンド有効化）
 │   │   └── TodoList.tsx        # タスク一覧表示・期限切れ判定
 │   ├── hooks/
 │   │   └── useTodos.ts         # 初期ロード・todos-updated 購読・状態操作
@@ -41,21 +43,26 @@ zebra/
 │   ├── App.tsx                 # レイアウト・タブ切り替え・モーダル制御
 │   ├── App.css                 # スタイル定義（.error-banner 等含む）
 │   └── main.tsx                # React マウント
-└── src-tauri/                  # バックエンド (Rust)
+└── src-tauri/                  # バックエンド & CLI (Rust)
     ├── capabilities/
     │   └── default.json        # Tauri v2 権限設定（core:default）
     ├── src/
-    │   ├── lib.rs              # Tauri 初期化・コマンド登録・1時間ごとの定期削除タスク
+    │   ├── bin/
+    │   │   └── zeb.rs          # CLI コマンド（zeb add / ls / comp / rm）エントリーポイント
+    │   ├── lib.rs              # Tauri 初期化・コマンド登録（install_cli 含む）・定期削除タスク
     │   ├── main.rs             # デスクトップ起動エントリーポイント（原則変更不要）
     │   ├── models.rs           # Todo / AppSettings / AppState 構造体（camelCase）
-    │   └── store.rs            # todos.json のアトミック読み書き・旧形式移行・期限切れ除外
-    ├── Cargo.toml              # Rust 依存クレート・バージョン定義
+    │   └── store.rs            # todo.json のパス解決（GUI/CLI共通）・アトミック読み書き・期限切れ除外
+    ├── windows/
+    │   └── hooks.nsh           # Windows NSIS インストーラー用 PATH 追加/削除フック
+    ├── Cargo.toml              # Rust 依存クレート・[[bin]] 定義・バージョン定義
     └── tauri.conf.json         # Tauri 設定（identifier・バージョン・バンドル設定）
 ```
 
 ---
 
-## データスキーマ (`todos.json`)
+## データスキーマ (`todo.json`)
+保存先は OS 標準の `data_dir()` 配下の `zebra/todo.json`（GUI の `store_path` と CLI の `get_todos_path` で共通）です。
 Rust 側は `#[serde(rename_all = "camelCase")]` を使用し、TypeScript 側の型定義とプロパティ名を一致させています。
 
 ```json
@@ -87,11 +94,12 @@ Rust 側は `#[serde(rename_all = "camelCase")]` を使用し、TypeScript 側�
 
 | コマンド名 | 引数（JS 側） | 戻り値 | 挙動 |
 | :--- | :--- | :--- | :--- |
-| `load_state` | なし | `AppState` | `todos.json` を読み込み、`autoDeleteEnabled` が有効なら1週間経過タスクを削除・保存して返す |
+| `load_state` | なし | `AppState` | `todo.json` を読み込み、`autoDeleteEnabled` が有効なら1週間経過タスクを削除・保存して返す |
 | `add_todo` | `{ text, dueDate }` | `Todo[]` | 空白チェック後に UUID v4 を採番して追加・保存し、最新一覧を返す |
 | `toggle_todo` | `{ id }` | `Todo[]` | 完了状態を反転し、`completedAt` を付与または削除して保存する |
 | `delete_todo` | `{ id }` | `Todo[]` | 指定 ID を削除・保存し、最新一覧を返す |
 | `set_auto_delete` | `{ enabled }` | `AppState` | 設定を更新・保存し、`true` に切り替わった瞬間に期限切れタスクを即時削除する |
+| `install_cli` | なし | `string` | 同梱された `zeb` バイナリへ OS 別の方法で PATH（Windows はユーザー環境変数、macOS は `/usr/local/bin/zeb`、Linux は `~/.local/bin/zeb` と rc ファイル追記）を設定する |
 
 ### Tauri イベント
 - `todos-updated` (`Todo[]`): バックグラウンドの1時間ごと定期チェック（`spawn_cleanup_task`）で期限切れタスクが1件以上削除されたときのみ Rust 側から emit され、`useTodos` が受け取って一覧を更新します。
@@ -102,27 +110,31 @@ Rust 側は `#[serde(rename_all = "camelCase")]` を使用し、TypeScript 側�
 1. **責務の境界を守る**:
    - ファイル I/O・UUID 採番・データバリデーション・完了タスクの自動削除ロジックをフロントエンド側に戻さないこと。
    - 期限切れ（`overdue`）の視覚判定のみ、ユーザーのローカルタイムゾーンに合わせるためフロントエンド（`TodoList.tsx`）で行うこと。
+   - GUI と CLI のデータ操作ロジック・保存パス（`store.rs`）は常に共通化すること。
 2. **データ破壊の防止**:
-   - `todos.json` への書き込みは必ず `store::save_to_disk`（一時ファイル `todos.json.tmp` へ書き込み・同期後にリネーム）を経由すること。
+   - `todo.json` への書き込みは必ず `store::save_to_disk`（一時ファイル `todo.json.tmp` へ書き込み・同期後にリネーム）を経由すること。
    - 読み込み・パース失敗時にデフォルト値や空配列で既存ファイルを上書きしないこと（`StoreState` 内で `Result<AppState, String>` としてエラーを保持する）。
 3. **型の整合性**:
    - `src-tauri/src/models.rs` と `src/types/todo.ts` のフィールド名・Optional 扱いは常に同期させること。
-4. **不要プラグインの再導入禁止**:
+4. **マルチバイナリ（`[[bin]]`）による CLI 同梱**:
+   - `Cargo.toml` に `[[bin]] name = "zeb"` が定義されているため、リリースビルド（`tauri build`）時に本体とあわせて自動コンパイル・パッケージ同梱される。
+   - Linux の `.rpm` ビルド時にパス重複エラー（`/usr/bin/zeb`）を引き起こすため、`tauri.conf.json` の `externalBin` や `src-tauri/binaries/` への事前コピー処理は使用しないこと。
+5. **不要プラグインの再導入禁止**:
    - `@tauri-apps/plugin-store` / `tauri-plugin-store` は使用しない。`src-tauri/capabilities/default.json` にも `store:*` 権限を追加しないこと。
-5. **リリース時のバージョン同期**:
+6. **リリース時のバージョン同期**:
    - 新バージョンをリリースする際は、`package.json`・`src-tauri/tauri.conf.json`・`src-tauri/Cargo.toml` の `version` を同じ値に揃えること。
-   - `src-tauri/tauri.conf.json` の `identifier` はデフォルト値（`com.tauri.dev`）のままにしないこと。
+   - `src-tauri/tauri.conf.json` の `identifier` は `io.github.ssvp003.zebra` を維持すること。
 
 ---
 
 ## リリース手順（GitHub Releases）
-`.github/workflows/release.yml` により、`v*` 形式の Git タグをプッシュすると Windows / macOS（Universal）/ Linux のインストーラーがビルドされ、GitHub Releases に **Draft（下書き）** として自動作成されます。
+`.github/workflows/release.yml` により、`v*` 形式の Git タグをプッシュすると Windows / macOS（Universal）/ Linux のインストーラー（`zeb` バイナリ同梱）がビルドされ、GitHub Releases に **Draft（下書き）** として自動作成されます。
 
 1. `package.json`・`src-tauri/tauri.conf.json`・`src-tauri/Cargo.toml` のバージョンを更新してコミット・プッシュする。
 2. リリースタグを作成してプッシュする:
    ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
+   git tag v0.2.0
+   git push origin v0.2.0
    ```
 3. GitHub リポジトリの **Actions** で全ジョブの完了を確認後、**Releases** に作成された Draft のリリースノートを確認し **Publish release** で公開する。
 
@@ -130,8 +142,11 @@ Rust 側は `#[serde(rename_all = "camelCase")]` を使用し、TypeScript 側�
 
 ## よく使うコマンド
 ```bash
-# 開発サーバー起動（Tauri デスクトップウィンドウ）
+# 開発サーバー起動
 npm run tauri dev
+
+# CLI 単体のビルド・動作確認（開発時に install_cli をテストする際も事前にビルドが必要）
+cargo run --manifest-path src-tauri/Cargo.toml --bin zeb -- ls
 
 # フロントエンド型チェック・ビルド
 npm run build
@@ -141,5 +156,6 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
 ---
+
 ## Roadmap
-- [ ] CLI操作：GUIアプリを起動しなくてもRust製コマンド`zeb <command> --<option>`を通してターミナルから操作できるようにしたい
+- [x] CLI操作：GUIアプリを起動しなくてもRust製コマンド`zeb <command> --<option>`を通してターミナルから操作できるようにしたい

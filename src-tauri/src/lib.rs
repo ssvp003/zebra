@@ -213,6 +213,8 @@ fn install_cli() -> Result<String, String> {
             if !status.success() {
                 return Err("キャンセルされたか、リンクの作成に失敗しました".to_string());
             }
+
+            Ok("/usr/local/bin/zeb にリンクを作成しました。ターミナルから `zeb` を実行できます。".to_string())
         }
 
         #[cfg(target_os = "linux")]
@@ -246,6 +248,7 @@ fn install_cli() -> Result<String, String> {
 
             return Ok("~/.local/bin/zeb にリンクを作成しました。新しいターミナルを開く（または source ~/.bashrc）と `zeb` を実行できます。".to_string());
         }
+
     } 
 }
 

@@ -1,6 +1,7 @@
 # zebra
 
 **zebra** は、Tauri v2 + React + TypeScript で作られたシンプルで軽量なデスクトップ向け Todo 管理アプリです。  
+GUI アプリに加えて、同じタスクデータをターミナルから直接操作できる **CLI コマンド（`zeb`）** も同梱しています。  
 データはすべてお使いの PC のローカル環境に JSON ファイルとして保存され、外部サーバーへの送信は一切行いません。
 
 ---
@@ -11,18 +12,19 @@
 - **期限日の表示・期限切れハイライト**: 期限日を過ぎた未完了タスクを自動で強調表示します。
 - **未完了 / 完了タブ切り替え**: タブごとの件数バッジ付きで現在のタスク状況をすぐに把握できます。
 - **完了済みタスクの自動削除**: 完了してから 1 週間経過したタスクを自動的に整理します（設定画面からいつでも ON / OFF 切り替え可能）。
+- **CLI 操作（`zeb` コマンド）**: GUI アプリを起動せずにターミナルからタスクの追加・一覧表示・完了・削除が行えます。
 
 ---
 
 ## ダウンロード & インストール
 
-[GitHub Releases](https://github.com/ssvp003/zebra/releases) の最新リリースから、お使いの OS に対応するインストーラーをダウンロードしてください。
+[GitHub Releases](https://github.com) の最新リリースから、お使いの OS に対応するインストーラーをダウンロードしてください。
 
 | OS | 配布ファイル |
 | :--- | :--- |
 | **Windows** | `zebra_<version>_x64-setup.exe` または `zebra_<version>_x64_en-US.msi` |
 | **macOS**（Apple Silicon / Intel 両対応） | `zebra_<version>_universal.dmg` |
-| **Linux**（Debian / Ubuntu 系） | `zebra_<version>_amd64.deb` または `zebra_<version>_amd64.AppImage` |
+| **Linux**（Debian / Ubuntu 系） | `zebra_<version>_amd64.deb` または `zebra_<version>_amd64.AppImage` 、`zebra-<version>-1.x86_64.rpm` |
 
 ### 初回起動時に警告が表示される場合
 本アプリはコード署名証明書を付与していないため、初回起動時に OS のセキュリティ警告が出ることがあります。
@@ -37,22 +39,53 @@
 
 ---
 
-## 使い方
+## 使い方（GUI アプリ）
 
 1. **タスクを追加する**: 画面上部の「**＋ タスクを追加**」ボタンを押し、タスク名（必須）と期限日（任意）を入力して「追加」をクリックします。
 2. **タスクを完了・復元する**: タスク左側のチェックボックスをクリックすると「完了」タブへ移動します。「完了」タブの「復元」ボタンから未完了に戻せます。
 3. **タスクを削除する**: 「未完了」タブの各タスク右側にある「削除」ボタンで完全に削除します。
-4. **自動削除を設定する**: 右上の「**設定**」ボタンから「完了済みタスクの自動削除」の ON / OFF を切り替えられます（初期設定は ON）。
+4. **自動削除・CLI を設定する**: 右上の「**設定**」ボタンから「完了済みタスクの自動削除」の ON / OFF や、CLI コマンド（`zeb`）の PATH 有効化が行えます。
+
+---
+
+## 使い方（CLI コマンド: `zeb`）
+
+### 1. コマンドの有効化（PATH 設定）
+1. GUI アプリを開き、右上の「**設定**」ボタンをクリックします。
+2. 「CLI コマンド (zeb)」欄の「**zeb コマンドを有効化**」をクリックします（OS に応じて自動的に PATH またはシンボリックリンクが設定されます）。
+3. 新しいターミナルを開くと `zeb` コマンドが使えるようになります。
+
+### 2. 基本コマンド一覧
+
+```bash
+# タスクを追加する
+zeb add "買い物に行く"
+
+# 期限日（YYYY-MM-DD）を指定してタスクを追加する
+zeb add "資料を提出する" --by 2026-12-25
+
+# 未完了タスクの一覧を表示する
+zeb ls
+
+# 完了済みタスクも含めてすべて表示する
+zeb ls --all
+
+# タスクを完了 / 未完了に切り替える（ls で表示される番号 または ID前方一致）
+zeb comp 1
+
+# タスクを削除する（ls で表示される番号 または ID前方一致）
+zeb rm 1
+```
 
 ---
 
 ## データの保存場所
 
-タスクと設定は、各 OS のアプリデータディレクトリ内の `todos.json` に自動保存されます。
+タスクと設定は、各 OS のデータディレクトリ内の `zebra/todo.json` に自動保存され、GUI アプリと `zeb` コマンドで共有されます。
 
-- **Windows**: `%APPDATA%\<bundle-identifier>\todos.json`
-- **macOS**: `~/Library/Application Support/<bundle-identifier>/todos.json`
-- **Linux**: `~/.local/share/<bundle-identifier>/todos.json`
+- **Windows**: `%APPDATA%\zebra\todo.json`
+- **macOS**: `~/Library/Application Support/zebra/todo.json`
+- **Linux**: `~/.local/share/zebra/todo.json`
 
 ---
 
