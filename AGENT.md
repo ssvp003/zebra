@@ -139,3 +139,7 @@ npm run build
 # Rust 側ビルド・チェック
 cargo check --manifest-path src-tauri/Cargo.toml
 ```
+
+---
+## Roadmap
+- [ ] CLI操作：GUIアプリを起動しなくてもRust製コマンド`zeb <command> --<option>`を通してターミナルから操作できるようにしたい

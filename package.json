@@ -1,13 +1,15 @@
 {
   "name": "zebra",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "build:cli": "mkdir -p src-tauri/binaries && touch src-tauri/binaries/zeb-x86_64-unknown-linux-gnu && cargo build --manifest-path src-tauri/Cargo.toml --bin zeb && cp src-tauri/target/debug/zeb src-tauri/binaries/zeb-x86_64-unknown-linux-gnu",
+
+    "tauri": "npm run build:cli && tauri"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -25,3 +27,4 @@
     "vite": "^8.0.16"
   }
 }
+

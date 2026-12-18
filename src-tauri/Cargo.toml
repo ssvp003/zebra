@@ -1,9 +1,10 @@
 [package]
 name = "zebra"
-version = "0.1.2"
+version = "0.2.0"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2024"
+default-run = "zebra"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -25,6 +26,8 @@ serde_json = "1"
 tokio = { version = "1", features = ["time"] }
 uuid = { version = "1", features = ["v4"] }
 tauri-plugin-store = "2"
+clap = { version = "4", features = ["derive"] }
+dirs = "5"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
@@ -34,3 +37,11 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+[[bin]]
+name = "zebra"
+path = "src/main.rs"
+
+[[bin]]
+name = "zeb"
+path = "src/bin/zeb.rs"

@@ -24,3 +24,7 @@ export const todoApi = {
     }
   ),
 };
+
+export async function installCli(): Promise<string> {
+  return invoke<string>("install_cli");
+}

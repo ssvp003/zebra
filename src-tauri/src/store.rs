@@ -10,8 +10,9 @@ use crate::models::{AppState, Todo};
 pub const ONE_WEEK_MS: u64 = 7 * 24 * 60 * 60 * 1000; // １週間
 const STORE_FILE_NAME: &str = "todo.json";
 const TEMP_FILE_NAME: &str = "todo.json.tmp";
+const STORE_DIR_NAME: &str = "zebra";
 
-// 現在
+// 現在時刻（UNIXミリ秒）
 pub fn now_ms() -> u64
 {
     SystemTime::now()
@@ -20,7 +21,20 @@ pub fn now_ms() -> u64
         .unwrap_or(0)
 }
 
-// 保存先を取得する
+// CLI 用：GUI と同じ保存先パスを取得する
+pub fn get_todos_path() -> Result<PathBuf, String> {
+    let base_dir = dirs::data_dir()
+        .ok_or_else(|| "データディレクトリの取得に失敗しました".to_string())?;
+
+    let dir = base_dir.join(STORE_DIR_NAME);
+
+    fs::create_dir_all(&dir)
+        .map_err(|e| format!("データディレクトリの作成に失敗しました: {e}"))?;
+
+    Ok(dir.join(STORE_FILE_NAME))
+}
+
+// GUI用:保存先を取得する
 pub fn store_path(app: &AppHandle) -> Result<PathBuf, String> {
     let base_dir = app
         .path()

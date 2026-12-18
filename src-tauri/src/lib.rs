@@ -1,5 +1,5 @@
-mod models;
-mod store;
+pub mod models;
+pub mod store;
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -144,6 +144,111 @@ fn spawn_cleanup_task(app: AppHandle) {
     });
 }
 
+#[tauri::command]
+fn install_cli() -> Result<String, String> {
+    let exe_path = std::env::current_exe()
+        .map_err(|e| format!("実行ファイルのパス取得に失敗しました: {e}"))?;
+    let exe_dir = exe_path
+        .parent()
+        .ok_or_else(|| "インストール先ディレクトリの特定に失敗しました".to_string())?;
+
+    #[cfg(target_os = "windows")]
+    {
+        let cli_path = exe_dir.join("zeb.exe");
+        if !cli_path.exists() {
+            return Err("同梱された zeb.exe が見つかりません".to_string());
+        }
+        let dir_str = exe_dir.to_string_lossy();
+        let script = format!(
+            "$p = [Environment]::GetEnvironmentVariable('Path', 'User'); \
+             if ($p -split ';' -notcontains '{0}') {{ \
+               [Environment]::SetEnvironmentVariable('Path', ($p.TrimEnd(';') + ';{0}'), 'User') \
+             }}",
+            dir_str.replace('\'', "''")
+        );
+        let status = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", &script])
+            .status()
+            .map_err(|e| format!("PowerShell の実行に失敗しました: {e}"))?;
+
+        if !status.success() {
+            return Err("環境変数 PATH の更新に失敗しました".to_string());
+        }
+        Ok("PATH に登録しました。新しいターミナルを開いて `zeb` を実行できます。".to_string())
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        use std::os::unix::fs::symlink;
+        use std::path::Path;
+
+        let cli_path = exe_dir.join("zeb");
+        if !cli_path.exists() {
+            return Err("同梱された zeb バイナリが見つかりません".to_string());
+        }
+        let link_path = Path::new("/usr/local/bin/zeb");
+
+        // 1. まず通常権限で /usr/local/bin/zeb にシンボリックリンク作成を試みる
+        let _ = std::fs::remove_file(link_path);
+        if symlink(&cli_path, link_path).is_ok() {
+            return Ok("/usr/local/bin/zeb にリンクを作成しました。ターミナルから `zeb` を実行できます。".to_string());
+        }
+
+        // 2. 権限不足の場合は OS 標準の管理者認証ダイアログ経由で実行
+        #[cfg(target_os = "macos")]
+        {
+            let cmd = format!(
+                "mkdir -p /usr/local/bin && ln -sf '{}' /usr/local/bin/zeb",
+                cli_path.to_string_lossy()
+            );
+            let apple_script = format!(
+                "do shell script \"{}\" with administrator privileges",
+                cmd.replace('\\', "\\\\").replace('"', "\\\"")
+            );
+            let status = std::process::Command::new("osascript")
+                .args(["-e", &apple_script])
+                .status()
+                .map_err(|e| format!("管理者権限での実行に失敗しました: {e}"))?;
+
+            if !status.success() {
+                return Err("キャンセルされたか、リンクの作成に失敗しました".to_string());
+            }
+        }
+
+        #[cfg(target_os = "linux")]
+        {
+            use std::io::Write;
+
+            let home = std::env::var("HOME")
+                .map_err(|_| "ホームディレクトリの取得に失敗しました".to_string())?;
+            let local_bin = Path::new(&home).join(".local").join("bin");
+            std::fs::create_dir_all(&local_bin)
+                .map_err(|e| format!("~/.local/bin の作成に失敗しました: {e}"))?;
+
+            let user_link = local_bin.join("zeb");
+            let _ = std::fs::remove_file(&user_link);
+            symlink(&cli_path, &user_link)
+                .map_err(|e| format!("シンボリックリンクの作成に失敗しました: {e}"))?;
+
+            // ~/.bashrc と ~/.zshrc に ~/.local/bin の PATH 設定が無ければ追記する
+            let export_line = "\n# Added by zebra\nexport PATH=\"$HOME/.local/bin:$PATH\"\n";
+            for rc_name in [".bashrc", ".zshrc"] {
+                let rc_path = Path::new(&home).join(rc_name);
+                if rc_path.exists() {
+                    let content = std::fs::read_to_string(&rc_path).unwrap_or_default();
+                    if !content.contains(".local/bin") {
+                        if let Ok(mut file) = std::fs::OpenOptions::new().append(true).open(&rc_path) {
+                            let _ = file.write_all(export_line.as_bytes());
+                        }
+                    }
+                }
+            }
+
+            return Ok("~/.local/bin/zeb にリンクを作成しました。新しいターミナルを開く（または source ~/.bashrc）と `zeb` を実行できます。".to_string());
+        }
+    } 
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -177,7 +282,8 @@ pub fn run() {
             add_todo,
             toggle_todo,
             delete_todo,
-            set_auto_delete
+            set_auto_delete,
+            install_cli
         ])
         .run(tauri::generate_context!())
         .expect("Tauri アプリケーションの起動中にエラーが発生しました");
