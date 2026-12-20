@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ matrix.cache_path }}
-          key: ${{ matrix.platform }}-tauri-tools-v3
+          key: ${{ matrix.platform }}-tauri-tools-v4
 
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
@@ -60,6 +60,17 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
+
+      - name: Build universal CLI binary (zeb) for macOS
+        if: matrix.platform == 'macos-latest'
+        run: |
+          cargo build --manifest-path src-tauri/Cargo.toml --release --bin zeb --target aarch64-apple-darwin
+          cargo build --manifest-path src-tauri/Cargo.toml --release --bin zeb --target x86_64-apple-darwin
+          mkdir -p src-tauri/target/universal-apple-darwin/release
+          lipo -create \
+            src-tauri/target/aarch64-apple-darwin/release/zeb \
+            src-tauri/target/x86_64-apple-darwin/release/zeb \
+            -output src-tauri/target/universal-apple-darwin/release/zeb 
 
       - name: Install NSIS and EnVar plugin
         if: matrix.platform == 'windows-latest'
