@@ -53,8 +53,6 @@ zebra/
     │   ├── main.rs             # デスクトップ起動エントリーポイント（原則変更不要）
     │   ├── models.rs           # Todo / AppSettings / AppState 構造体（camelCase）
     │   └── store.rs            # todo.json のパス解決（GUI/CLI共通）・アトミック読み書き・期限切れ除外
-    ├── windows/
-    │   └── hooks.nsh           # Windows NSIS インストーラー用 PATH 追加/削除フック
     ├── Cargo.toml              # Rust 依存クレート・[[bin]] 定義・バージョン定義
     └── tauri.conf.json         # Tauri 設定（identifier・バージョン・バンドル設定）
 ```
