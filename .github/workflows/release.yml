@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ matrix.cache_path }}
-          key: ${{ matrix.platform }}-tauri-tools-v1
+          key: ${{ matrix.platform }}-tauri-tools-v2
 
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
@@ -60,6 +60,28 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
+
+      - name: Install NSIS and EnVar plugin
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          $nsisDir = "$env:LOCALAPPDATA\tauri\NSIS"
+          if (-not (Test-Path "$nsisDir\makensis.exe")) {
+            New-Item -ItemType Directory -Force -Path $nsisDir | Out-Null
+            $nsisZip = "$env:TEMP\nsis.zip"
+            Invoke-WebRequest -Uri "https://github.com" -OutFile $nsisZip
+            Expand-Archive -Path $nsisZip -DestinationPath "$env:TEMP\nsis_extract" -Force
+            Copy-Item -Path "$env:TEMP\nsis_extract\nsis-3.13\*" -Destination $nsisDir -Recurse -Force
+          }
+
+          $pluginDir = "$nsisDir\Plugins\x86-unicode"
+          if (-not (Test-Path "$pluginDir\EnVar.dll")) {
+            New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
+            $envarZip = "$env:TEMP\EnVar.zip"
+            Invoke-WebRequest -Uri "https://github.com" -OutFile $envarZip
+            Expand-Archive -Path $envarZip -DestinationPath "$env:TEMP\EnVar" -Force
+            Copy-Item -Path "$env:TEMP\EnVar\Plugins\x86-unicode\EnVar.dll" -Destination $pluginDir -Force
+          }
 
       - name: Build and release Tauri app
         uses: tauri-apps/tauri-action@v0
