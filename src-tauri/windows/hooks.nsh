@@ -1,3 +1,5 @@
+!addplugindir "${__FILEDIR__}\plugins"
+
 !macro NSIS_HOOK_POSTINSTALL
   EnVar::SetHKCU
   EnVar::AddValue "PATH" "$INSTDIR"
@@ -7,4 +9,3 @@
   EnVar::SetHKCU
   EnVar::DeleteValue "PATH" "$INSTDIR"
 !macroend
-
