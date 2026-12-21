@@ -12,7 +12,7 @@
 - **バックエンド & CLI**: Tauri v2 / Rust (`serde`, `serde_json`, `tokio`, `uuid`, `clap`, `dirs`)
 - **データ永続化**: Rust 側での JSON ファイル直接管理（`data_dir()/zebra/todo.json` へのアトミック書き込み）
   - ※ 旧 `@tauri-apps/plugin-store` / `tauri-plugin-store` は廃止済み
-- **CI / リリース**: GitHub Actions (`tauri-apps/tauri-action@v0`) によるマルチ OS ビルド（`zeb` CLI 同梱）・GitHub Releases ドラフト作成
+- **CI / リリース**: `.github/workflows/release.yml` が `v*` タグをトリガーに Windows / macOS Universal / Linux をビルドし、`zeb` CLI を同梱した GitHub Releases ドラフトを作成
 
 ---
 
@@ -22,7 +22,7 @@
 zebra/
 ├── .github/
 │   └── workflows/
-│       └── release.yml         # v* タグプッシュ時のマルチ OS ビルド（zeb CLI 含む）& Release 作成
+│       └── release.yml         # v* タグプッシュ時の Windows / macOS Universal / Linux ビルドと Draft Release 作成
 ├── AGENT.md                    # 本ファイル（開発エージェント向け指示書）
 ├── README.md                   # ユーザー向けドキュメント
 ├── index.html                  # HTML エントリーポイント
@@ -115,7 +115,8 @@ Rust 側は `#[serde(rename_all = "camelCase")]` を使用し、TypeScript 側�
 3. **型の整合性**:
    - `src-tauri/src/models.rs` と `src/types/todo.ts` のフィールド名・Optional 扱いは常に同期させること。
 4. **マルチバイナリ（`[[bin]]`）による CLI 同梱**:
-   - `Cargo.toml` に `[[bin]] name = "zeb"` が定義されているため、リリースビルド（`tauri build`）時に本体とあわせて自動コンパイル・パッケージ同梱される。
+   - `Cargo.toml` に `[[bin]] name = "zeb"` が定義されており、通常は Tauri のリリースビルドで本体とあわせてコンパイル・パッケージ同梱される。
+   - macOS Universal リリースでは `.github/workflows/release.yml` が `aarch64-apple-darwin` / `x86_64-apple-darwin` 向けに `zeb` を個別ビルドし、`lipo` で Universal バイナリを作成してから Tauri ビルドを実行する。この手順を変更する場合は Universal バイナリの同梱を維持すること。
    - Linux の `.rpm` ビルド時にパス重複エラー（`/usr/bin/zeb`）を引き起こすため、`tauri.conf.json` の `externalBin` や `src-tauri/binaries/` への事前コピー処理は使用しないこと。
 5. **不要プラグインの再導入禁止**:
    - `@tauri-apps/plugin-store` / `tauri-plugin-store` は使用しない。`src-tauri/capabilities/default.json` にも `store:*` 権限を追加しないこと。
@@ -126,7 +127,7 @@ Rust 側は `#[serde(rename_all = "camelCase")]` を使用し、TypeScript 側�
 ---
 
 ## リリース手順（GitHub Releases）
-`.github/workflows/release.yml` により、`v*` 形式の Git タグをプッシュすると Windows / macOS（Universal）/ Linux のインストーラー（`zeb` バイナリ同梱）がビルドされ、GitHub Releases に **Draft（下書き）** として自動作成されます。
+`.github/workflows/release.yml` により、`v*` 形式の Git タグをプッシュすると Windows / macOS（Universal）/ Linux のインストーラー（`zeb` バイナリ同梱）がビルドされ、GitHub Releases に **Draft（下書き）** として自動作成されます。macOS では `zeb` の 2 アーキテクチャ分のビルドと `lipo` による Universal 化を Tauri ビルド前に行います。Linux のビルド依存パッケージ、Windows の NSIS / EnVar プラグイン、Node.js / Rust のセットアップは workflow が行います。
 
 1. `package.json`・`src-tauri/tauri.conf.json`・`src-tauri/Cargo.toml` のバージョンを更新してコミット・プッシュする。
 2. リリースタグを作成してプッシュする:
@@ -157,3 +158,4 @@ cargo check --manifest-path src-tauri/Cargo.toml
 
 ## Roadmap
 - [x] CLI操作：GUIアプリを起動しなくてもRust製コマンド`zeb <command> --<option>`を通してターミナルから操作できるようにしたい
+  - [ ] コマンド整理：`docs/dev/zeb.md`を参照
