@@ -1,0 +1,28 @@
+<mxfile>
+  <diagram name="ページ-1" id="TN2XYLBf-qtHc74k7BWR">
+    <mxGraphModel dx="1166" dy="1104" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="YuhNR3iwS52vxQ1Jsesl-2" parent="1" style="shape=ellipse;html=1;dashed=0;whiteSpace=wrap;aspect=fixed;perimeter=ellipsePerimeter;" value="App" vertex="1">
+          <mxGeometry height="50" width="50" x="400" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="YuhNR3iwS52vxQ1Jsesl-3" parent="1" style="html=1;dashed=0;whiteSpace=wrap;" value="ユーザ" vertex="1">
+          <mxGeometry height="50" width="100" x="130" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="YuhNR3iwS52vxQ1Jsesl-4" edge="1" parent="1" source="YuhNR3iwS52vxQ1Jsesl-3" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0.046;entryY=0.231;entryDx=0;entryDy=0;entryPerimeter=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;" target="YuhNR3iwS52vxQ1Jsesl-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="YuhNR3iwS52vxQ1Jsesl-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;" value="タスク作成・完了" vertex="1">
+          <mxGeometry height="30" width="145" x="243" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="YuhNR3iwS52vxQ1Jsesl-6" edge="1" parent="1" source="YuhNR3iwS52vxQ1Jsesl-3" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;entryPerimeter=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;startArrow=classic;startFill=1;endArrow=none;endFill=0;" target="YuhNR3iwS52vxQ1Jsesl-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="YuhNR3iwS52vxQ1Jsesl-7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;" value="タスク一覧を表示" vertex="1">
+          <mxGeometry height="30" width="145" x="243" y="500" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
