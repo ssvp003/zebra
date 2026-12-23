@@ -5,8 +5,17 @@ use zebra_lib::models::Todo;
 use zebra_lib::store::{get_todos_path, load_from_disk, now_ms, prune_expired_todos, save_to_disk};
 
 #[derive(Parser)]
-#[command(name = "zeb", version, about = "zebra CLI todo manager")]
+#[command(
+    name = "zeb",
+    version = concat!("zebra: ", env!("CARGO_PKG_VERSION")),
+    about = "zebra CLI todo manager",
+    disable_version_flag = true
+)]
 struct Cli {
+    // バージョン情報
+    #[arg(short = 'v', long = "version", action = clap::ArgAction::Version)]
+    version: (),
+
     #[command(subcommand)]
     command: Commands,
 }
@@ -26,20 +35,30 @@ enum Commands {
     // タスク一覧を表示する
     Ls {
         // 完了済みタスクもすべて表示する
-        #[arg(short, long)]
+        #[arg(short = 'a', long = "all")]
         all: bool,
     },
 
-    // タスクを削除する（番号 または ID前方一致）
-    Rm {
-        // ls で表示される番号 または タスクID
-        target: String,
+    // タスクを完了にする（タスク内容の部分一致）
+    Check {
+        // 完了タスクを未完了に戻す
+        #[arg(long)]
+        undo: bool,
+
+        // タスク内容（部分一致）
+        query: String,
     },
 
-    // タスクの完了/未完了を切り替える（番号 または ID前方一致）
-    Comp {
-        // ls で表示される番号 または タスクID
-        target: String,
+    // 完了タスクを未完了に戻す（タスク内容の部分一致）
+    Mv {
+        // タスク内容（部分一致）
+        query: String,
+    },
+
+    // タスクを削除する（タスク内容の部分一致）
+    Rm {
+        // タスク内容（部分一致）
+        query: String,
     },
 }
 
@@ -62,28 +81,45 @@ fn validate_due_date(date_str: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
-// 1始まりの番号 または UUIDの前方一致から、todos 配列内のインデックスを特定する
-fn resolve_index(todos: &[Todo], target: &str) -> Result<usize, String> {
-    let target = target.trim();
-    if let Ok(num) = target.parse::<usize>() {
-        if num >= 1 && num <= todos.len() {
-            return Ok(num - 1);
-        }
-        return Err(format!("番号 {} に該当するタスクがありません", num));
+// タスク内容の部分一致から todos 配列内のインデックスを特定する
+// target_completed: Some(false) = 未完了のみ対象, Some(true) = 完了済みのみ対象, None = すべて対象
+fn resolve_by_text(
+    todos: &[Todo],
+    query: &str,
+    target_completed: Option<bool>,
+    ) -> Result<usize, String> {
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return Err("検索するタスク内容を入力してください".to_string());
     }
 
     let matches: Vec<usize> = todos
         .iter()
         .enumerate()
-        .filter(|(_, t)| t.id.starts_with(target))
+        .filter(|(_, t)| {
+            let status_ok = match target_completed {
+                Some(expected) => t.completed == expected,
+                None => true,
+            };
+
+            status_ok && t.text.contains(trimmed)
+        })
         .map(|(i, _)| i)
         .collect();
 
     match matches.len() {
-        0 => Err(format!("'{}' に一致するタスクが見つかりません", target)),
+        0 => Err(format!("'{}' に一致するタスクが見つかりません", trimmed)),
         1 => Ok(matches[0]),
-        _ => Err(format!("'{}' に複数のタスクが一致します。もう少し長く指定してください", target)),
+        _ => Err(format!("'{}' に複数のタスクが一致します。より具体的な文字列を指定してください", trimmed)),
     }
+}
+
+fn uncomplete_todo(todos: &mut [Todo], query: &str) -> Result<String, String> {
+    let idx = resolve_by_text(todos, query, Some(true))?;
+    let todo = &mut todos[idx];
+    todo.completed = false;
+    todo.completed_at = None;
+    Ok(todo.text.clone())
 }
 
 fn run() -> Result<(), String> {
@@ -124,11 +160,10 @@ fn run() -> Result<(), String> {
         }
 
         Commands::Ls { all } => {
-            let items: Vec<(usize, &Todo)> = state
+            let items: Vec<&Todo> = state
                 .todos
                 .iter()
-                .enumerate()
-                .filter(|(_, t)| all || !t.completed)
+                .filter(|t| all || !t.completed)
                 .collect();
 
             if items.is_empty() {
@@ -136,34 +171,53 @@ fn run() -> Result<(), String> {
                 return Ok(());
             }
 
-            for (idx, todo) in items {
-                let mark = if todo.completed { "x" } else { " " };
-                let short_id = &todo.id[..8.min(todo.id.len())];
+            println!("  No   Box   Due         Name");
+            println!(" ---- ----- ----------- -----------");
+
+            for (i, todo) in items.iter().enumerate() {
+                let no = format!("{}.", i + 1);
+                let box_mark = if todo.completed { "  ✓  " } else { "     " };
                 let due = todo
                     .due_date
                     .as_deref()
-                    .map(|d| format!(" [期限: {}]", d))
+                    .map(|d| d.replace('-', "/"))
                     .unwrap_or_default();
-                println!("{:>2}. [{}] {} ({}){}", idx + 1, mark, todo.text, short_id, due);
+
+                println!(" {:>4} {}  {:<12} {}", no, box_mark, due, todo.text);
             }
         }
 
-        Commands::Rm { target } => {
-            let idx = resolve_index(&state.todos, &target)?;
+        Commands::Check { undo, query } => {
+            if undo {
+                let title = uncomplete_todo(&mut state.todos, &query)?;
+                save_to_disk(&path, &state)?;
+                println!("未完了に戻しました: {}", title);
+            }
+            else {
+                let idx = resolve_by_text(&state.todos, &query, Some(false))?;
+                let todo = &mut state.todos[idx];
+
+                todo.completed = true;
+                todo.completed_at = Some(now_ms());
+
+                let title = todo.text.clone();
+
+                save_to_disk(&path, &state)?;
+                println!("完了にしました: {}", title);
+            }
+        }
+
+        Commands::Mv { query } => {
+            let title = uncomplete_todo(&mut state.todos, &query)?;
+            save_to_disk(&path, &state)?;
+            println!("未完了に戻しました: {}", title);
+        }
+
+        Commands::Rm { query } => {
+            let idx = resolve_by_text(&state.todos, &query, None)?;
             let removed = state.todos.remove(idx);
             save_to_disk(&path, &state)?;
             println!("削除しました: {}", removed.text);
-        }
-
-        Commands::Comp { target } => {
-            let idx = resolve_index(&state.todos, &target)?;
-            let todo = &mut state.todos[idx];
-            todo.completed = !todo.completed;
-            todo.completed_at = if todo.completed { Some(now_ms()) } else { None };
-            let status = if todo.completed { "完了" } else { "未完了" };
-            let title = todo.text.clone();
-            save_to_disk(&path, &state)?;
-            println!("{}にしました: {}", status, title);
         }
     }
 

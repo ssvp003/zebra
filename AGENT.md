@@ -48,7 +48,7 @@ zebra/
     │   └── default.json        # Tauri v2 権限設定（core:default）
     ├── src/
     │   ├── bin/
-    │   │   └── zeb.rs          # CLI コマンド（zeb add / ls / comp / rm）エントリーポイント
+    │   │   └── zeb.rs          # CLI コマンド（zeb add / ls / check / mv / rm）エントリーポイント
     │   ├── lib.rs              # Tauri 初期化・コマンド登録（install_cli 含む）・定期削除タスク
     │   ├── main.rs             # デスクトップ起動エントリーポイント（原則変更不要）
     │   ├── models.rs           # Todo / AppSettings / AppState 構造体（camelCase）
